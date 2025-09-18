@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeerSentry - Microplastic Detector Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #111827 100%);
+        }
+        .chart-line {
+            transition: all 0.3s ease-in-out;
+        }
+        .led-indicator {
+            box-shadow: 0 0 10px currentColor;
+        }
+        .log-entry {
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200">
+
+    <div class="min-h-screen gradient-bg p-4 sm:p-6 lg:p-8">
+        <div class="max-w-7xl mx-auto">
+            
+          
+            <header class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-white">NeerSentry Microplastic Detector</h1>
+                    <p class="text-sm text-blue-300">Team: Solnet</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span id="connection-status-text" class="text-sm font-medium text-green-400">Hardware Connected</span>
+                    <div id="connection-status-led" class="w-3 h-3 rounded-full bg-green-500 led-indicator"></div>
+                </div>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <div class="lg:col-span-1 space-y-6">
+                   
+                    <div class="bg-gray-800/50 backdrop-blur-sm p-6 rounded-2xl shadow-lg">
+                        <h2 class="text-xl font-semibold mb-4 text-white">System Controls</h2>
+                        <div class="grid grid-cols-2 gap-4">
+                            <button id="start-scan-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105 flex items-center justify-center space-x-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" /></svg>
+                                <span>Start Scan</span>
+                            </button>
+                            <button id="stop-scan-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105 flex items-center justify-center space-x-2" disabled>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd" /></svg>
+                                <span>Stop Scan</span>
+                            </button>
+                        </div>
+                        <div class="mt-4 border-t border-gray-700 pt-4">
+                            <h3 class="text-lg font-semibold mb-3 text-white">Simulate Detection</h3>
+                             <div class="flex items-center justify-center space-x-4 mb-3">
+                                <span class="text-gray-400">Particle Type:</span>
+                                <label for="particle-type-toggle" class="flex items-center cursor-pointer">
+                                    <span class="mr-2 text-red-400">Non-Plastic</span>
+                                    <div class="relative">
+                                        <input type="checkbox" id="particle-type-toggle" class="sr-only" checked>
+                                        <div class="block bg-gray-600 w-14 h-8 rounded-full"></div>
+                                        <div class="dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition"></div>
+                                    </div>
+                                    <span class="ml-2 text-green-400">Plastic</span>
+                                </label>
+                            </div>
+                            <button id="simulate-particle-btn" class="w-full bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105" disabled>Simulate Particle Event</button>
+                        </div>
+                    </div>
+                    
+                   
+                    <div class="bg-gray-800/50 backdrop-blur-sm p-6 rounded-2xl shadow-lg">
+                        <h2 class="text-xl font-semibold mb-4 text-white">Live Metrics</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <p class="text-sm text-blue-300">Total Particles Detected</p>
+                                <p id="total-particles" class="text-4xl font-bold text-white">0</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-blue-300">Microplastics Identified</p>
+                                <p id="microplastics-count" class="text-4xl font-bold text-green-400">0</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-blue-300">Plastic Contamination</p>
+                                <p id="contamination-level" class="text-4xl font-bold text-red-400">0.0%</p>
+                            </div>
+                        </div>
+                    </div>
+
+                   
+                    <div class="bg-gray-800/50 backdrop-blur-sm p-6 rounded-2xl shadow-lg">
+                        <h2 class="text-xl font-semibold mb-4 text-white">Water Quality Insights</h2>
+                        <div class="space-y-5">
+                            <div>
+                                <p class="text-sm text-blue-300">Last Detected Plastic Type</p>
+                                <p id="plastic-type" class="text-lg font-bold text-white">-</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-blue-300">Health Note</p>
+                                <p id="health-note" class="text-xs text-gray-400">No plastic detected in this scan.</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-blue-300 mb-2">Particle Concentration (Simulated)</p>
+                                <div class="w-full bg-gray-700 rounded-full h-4">
+                                    <div id="concentration-bar" class="bg-green-500 h-4 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                                </div>
+                                <div class="flex justify-between text-xs mt-1 text-gray-400">
+                                    <span>Safe</span>
+                                    <span>Moderate</span>
+                                    <span>High</span>
+                                </div>
+                                <p id="concentration-text" class="text-center text-white font-semibold mt-2">0 particles/litre</p>
+                                <p class="text-center text-xs text-gray-500">(Guideline: < 150 p/L)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="lg:col-span-2 space-y-6">
+                    
+                    <div class="bg-gray-800/50 backdrop-blur-sm p-6 rounded-2xl shadow-lg">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-semibold text-white">Live Data Feed</h2>
+                            <div class="flex items-center space-x-2">
+                                <div id="status-indicator" class="w-3 h-3 rounded-full bg-gray-500"></div>
+                                <span id="status-text" class="text-sm font-medium text-gray-400">Idle</span>
+                            </div>
+                        </div>
+                        
+                        
+                        <div class="mb-6">
+                            <h3 class="text-lg font-medium text-blue-300 mb-2">Particle Detection Signal (Scatter & Block)</h3>
+                            <div class="w-full h-40 bg-gray-900 rounded-lg p-2">
+                                <svg id="particle-chart" class="w-full h-full" preserveAspectRatio="none">
+                                    <polyline class="chart-line" fill="none" stroke="#38bdf8" stroke-width="2" points=""></polyline>
+                                    <polyline class="chart-line" fill="none" stroke="#f87171" stroke-width="2" points=""></polyline>
+                                </svg>
+                            </div>
+                            <div class="text-xs text-gray-500 mt-1 text-center">Blue Line: 90° Scatter Sensor | Red Line: 0° Block Sensor</div>
+                        </div>
+                        
+                        
+                        <div>
+                            <h3 class="text-lg font-medium text-green-300 mb-2">Polarization Signal (Plastic Confirmation)</h3>
+                            <div class="w-full h-40 bg-gray-900 rounded-lg p-2">
+                                <svg id="confirmation-chart" class="w-full h-full" preserveAspectRatio="none">
+                                     <polyline class="chart-line" fill="none" stroke="#4ade80" stroke-width="2" points=""></polyline>
+                                </svg>
+                            </div>
+                             <div class="text-xs text-gray-500 mt-1 text-center">A spike indicates a plastic particle rotating polarized light.</div>
+                        </div>
+                    </div>
+
+                    
+                    <div class="bg-gray-800/50 backdrop-blur-sm p-6 rounded-2xl shadow-lg h-80">
+                        <h2 class="text-xl font-semibold mb-4 text-white">Event Log</h2>
+                        <div id="event-log" class="h-full overflow-y-auto pr-2 space-y-2">
+                       
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        
+        const startBtn = document.getElementById('start-scan-btn');
+        const stopBtn = document.getElementById('stop-scan-btn');
+        const simulateBtn = document.getElementById('simulate-particle-btn');
+        const particleTypeToggle = document.getElementById('particle-type-toggle');
+        
+        const statusIndicator = document.getElementById('status-indicator');
+        const statusText = document.getElementById('status-text');
+        
+        const totalParticlesEl = document.getElementById('total-particles');
+        const microplasticsCountEl = document.getElementById('microplastics-count');
+        const contaminationLevelEl = document.getElementById('contamination-level');
+        
+        const particleChartSVG = document.getElementById('particle-chart');
+        const confirmationChartSVG = document.getElementById('confirmation-chart');
+        const eventLog = document.getElementById('event-log');
+
+        const plasticTypeEl = document.getElementById('plastic-type');
+        const healthNoteEl = document.getElementById('health-note');
+        const concentrationBarEl = document.getElementById('concentration-bar');
+        const concentrationTextEl = document.getElementById('concentration-text');
+
+        
+        let isScanning = false;
+        let scanInterval;
+        let totalParticles = 0;
+        let microplasticsCount = 0;
+
+        const plasticTypes = [
+            { name: 'PET (Polyethylene terephthalate)', info: 'Common in water bottles and food containers. Can leach chemicals that may disrupt the endocrine system.' },
+            { name: 'PP (Polypropylene)', info: 'Used in packaging, car parts, and textiles. Generally considered more stable, but can carry harmful pollutants.' },
+            { name: 'PS (Polystyrene)', info: 'Styrofoam, disposable cups, and cutlery. Can leach styrene, a suspected carcinogen, especially when heated.' },
+            { name: 'PVC (Polyvinyl Chloride)', info: 'Found in pipes, flooring, and packaging. Can release harmful chemicals like vinyl chloride and phthalates during its lifecycle.' },
+            { name: 'PE (Polyethylene)', info: 'Most common plastic; used in plastic bags, films, and bottles. Less reactive, but can absorb and concentrate toxins from water.' }
+        ];
+
+        const chartPoints = 100;
+        const baseScatter = 10;
+        const baseBlock = 80;
+        let particleData = Array(chartPoints).fill({ scatter: baseScatter, block: baseBlock });
+        let confirmationData = Array(chartPoints).fill(0);
+
+       
+        function drawCharts() {
+            const width = particleChartSVG.clientWidth;
+            const height = particleChartSVG.clientHeight;
+
+            function updatePolyline(svg, data, key, color) {
+                const polyline = svg.querySelector(`polyline[stroke='${color}']`);
+                const points = data.map((p, i) => {
+                    const x = (i / (chartPoints - 1)) * width;
+                    const val = key ? p[key] : p;
+                    const y = height - ((val / 100) * height);
+                    return `${x},${y}`;
+                }).join(' ');
+                if(polyline) polyline.setAttribute('points', points);
+            }
+
+            updatePolyline(particleChartSVG, particleData, 'scatter', '#38bdf8');
+            updatePolyline(particleChartSVG, particleData, 'block', '#f87171');
+            updatePolyline(confirmationChartSVG, confirmationData, null, '#4ade80');
+        }
+
+        function setStatus(text, color, isPulsing) {
+            statusText.textContent = text;
+            statusIndicator.className = `w-3 h-3 rounded-full ${color} ${isPulsing ? 'animate-pulse' : ''}`;
+        }
+        
+        function logEvent(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString('en-IN', { hour12: false });
+            let icon, color;
+            switch(type) {
+                case 'success': icon = '✓'; color = 'text-green-400'; break;
+                case 'warning': icon = '!'; color = 'text-yellow-400'; break;
+                case 'error': icon = '✗'; color = 'text-red-400'; break;
+                default: icon = 'i'; color = 'text-blue-400';
+            }
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry text-sm flex items-start';
+            logEntry.innerHTML = `
+                <span class="font-mono text-xs text-gray-500 mr-3">[${timestamp}]</span>
+                <span class="${color} font-bold mr-2">${icon}</span>
+                <span class="flex-1">${message}</span>
+            `;
+            eventLog.prepend(logEntry);
+        }
+        
+        function updateMetrics() {
+            totalParticlesEl.textContent = totalParticles;
+            microplasticsCountEl.textContent = microplasticsCount;
+            const contamination = totalParticles > 0 ? (microplasticsCount / totalParticles) * 100 : 0;
+            contaminationLevelEl.textContent = contamination.toFixed(1) + '%';
+            
+           
+            const particlesPerLitre = totalParticles * 10; 
+            const guidelinePPL = 150; 
+            concentrationTextEl.textContent = `${particlesPerLitre} particles/litre`;
+            
+            let percentage = (particlesPerLitre / (guidelinePPL * 2)) * 100; 
+            if (percentage > 100) percentage = 100;
+
+            concentrationBarEl.style.width = `${percentage}%`;
+
+            if (particlesPerLitre < guidelinePPL) {
+                concentrationBarEl.className = 'bg-green-500 h-4 rounded-full transition-all duration-500';
+            } else if (particlesPerLitre < guidelinePPL * 1.5) {
+                concentrationBarEl.className = 'bg-yellow-500 h-4 rounded-full transition-all duration-500';
+            } else {
+                concentrationBarEl.className = 'bg-red-500 h-4 rounded-full transition-all duration-500';
+            }
+        }
+
+       
+        startBtn.addEventListener('click', () => {
+            if (isScanning) return;
+            isScanning = true;
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            simulateBtn.disabled = false;
+            
+            setStatus('Scanning...', 'bg-blue-500', true);
+            logEvent('Scan started. Water analysis in progress.');
+
+            scanInterval = setInterval(() => {
+                particleData.shift();
+                particleData.push({ scatter: baseScatter + (Math.random() - 0.5) * 2, block: baseBlock + (Math.random() - 0.5) * 2});
+                confirmationData.shift();
+                confirmationData.push(Math.random() * 2); 
+                drawCharts();
+            }, 200);
+        });
+
+        stopBtn.addEventListener('click', () => {
+            if (!isScanning) return;
+            isScanning = false;
+            clearInterval(scanInterval);
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            simulateBtn.disabled = true;
+
+            setStatus('Idle', 'bg-gray-500', false);
+            logEvent('Scan stopped by user.');
+        });
+        
+        simulateBtn.addEventListener('click', () => {
+            if (!isScanning) return;
+
+            const isPlastic = particleTypeToggle.checked;
+            
+            setStatus('Particle Detected!', 'bg-yellow-500', true);
+            logEvent('Particle signature detected. Analyzing...', 'warning');
+            
+            totalParticles++;
+            let detectedPlastic = null;
+            
+            if(isPlastic) {
+                microplasticsCount++;
+                detectedPlastic = plasticTypes[Math.floor(Math.random() * plasticTypes.length)];
+                plasticTypeEl.textContent = detectedPlastic.name;
+                healthNoteEl.textContent = detectedPlastic.info;
+            }
+
+            updateMetrics();
+
+            
+            const particleEventDuration = 5;
+            for(let i = 0; i < particleEventDuration; i++) {
+                particleData[chartPoints - 10 + i] = {
+                    scatter: baseScatter + (60 * (1 - Math.abs(i - 2) / 2)), // Spike
+                    block: baseBlock - (40 * (1 - Math.abs(i - 2) / 2)) // Dip
+                };
+            }
+            drawCharts();
+
+            setTimeout(() => {
+                setStatus('Analyzing...', 'bg-purple-500', true);
+                if (isPlastic) {
+                    logEvent(`Polarization shift detected. Microplastic confirmed: ${detectedPlastic.name}`, 'success');
+                    
+                    const confirmationEventDuration = 5;
+                     for(let i = 0; i < confirmationEventDuration; i++) {
+                         confirmationData[chartPoints - 5 + i] = 80 * (1 - Math.abs(i-2)/2); // This represents the "flash of light"
+                     }
+                    drawCharts();
+                } else {
+                    logEvent('No polarization shift detected. Classified as non-plastic debris.');
+                }
+                
+                setTimeout(() => {
+                     if (isScanning) {
+                        setStatus('Scanning...', 'bg-blue-500', true);
+                     }
+                }, 1500);
+
+            }, 1000);
+        });
+
+        
+        const dot = document.querySelector('#particle-type-toggle + div .dot');
+        particleTypeToggle.addEventListener('change', function() {
+            if (this.checked) {
+                dot.style.transform = 'translateX(100%)';
+                dot.style.backgroundColor = '#4ade80'; 
+            } else {
+                dot.style.transform = 'translateX(0)';
+                dot.style.backgroundColor = '#f87171'; 
+            }
+        });
+       
+        particleTypeToggle.dispatchEvent(new Event('change'));
+
+
+        
+        window.addEventListener('resize', drawCharts);
+        drawCharts();
+        logEvent('System Initialized. Ready to scan.');
+    });
+</script>
+</body>
+</html>
+              
